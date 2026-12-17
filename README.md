@@ -1,48 +1,77 @@
 # Lecture Lens
 
-Lecture Lens is a desktop app for recording Slovak university lectures, transcribing them with ElevenLabs Scribe, and preparing study notes.
+Lecture Lens is an Electron desktop app for macOS and Windows that records Slovak university lectures, transcribes them with ElevenLabs Scribe, and turns the transcript into study notes in Slovak.
 
-## Use the app
+- Records from the microphone, with an always-on-top control that stays visible while the main window is minimized
+- Imports existing audio files by file picker or drag and drop
+- Writes notes with a main idea, key points, terms and names, and exam questions
+- Falls back to a basic local outline when no summary key is configured
+- Keeps the 50 most recent lectures in a local library
 
-The current build uses a local development account configured with environment variables. If they are unset, the development fallback credentials are `student` / `philosophy2026`:
+## Install
 
-- `LECTURE_LENS_USERNAME`
-- `LECTURE_LENS_PASSWORD`
+There are no prebuilt downloads yet. Run it from source with Node.js 20 or newer:
 
-This is not a hosted multi-user identity system. A class-wide sign-in needs an identity provider and a hosted backend; do not ship a shared password in a public installer.
+```sh
+git clone https://github.com/sasek123/lecturelens.git
+cd lecturelens
+npm install
+cp .env.example .env
+npm start
+```
 
-For local development, set `ELEVENLABS_API_KEY` and `OCTAVA_API_KEY` in `.env`. Keys entered in Settings are encrypted with the operating system's secure storage. The summary request uses `https://octavapi.shop/v1/chat/completions` with `gpt-6-luna`.
+## Configuration
 
-The shared ElevenLabs key requested for classmates is not bundled into the installer. A server-side transcription proxy must be configured first; distributing an API key inside a desktop application would expose it to every user.
+Set these in `.env`, or as environment variables. Never commit your real `.env`.
 
-When you start recording, a compact always-on-top control appears near the upper-right corner of the screen. It shows elapsed time and recording status and has controls to reopen the main window or stop the recording. Minimize the main window while recording; the control remains visible.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `ELEVENLABS_API_KEY` | For transcription | ElevenLabs API key |
+| `ELEVENLABS_STT_MODEL` | No | Speech-to-text model, default `scribe_v2` |
+| `OCTAVA_API_KEY` | No | OctavApi key for AI summaries |
+| `LECTURE_LENS_USERNAME` | No | Local sign-in name, default `student` |
+| `LECTURE_LENS_PASSWORD` | No | Local sign-in password, default `philosophy2026` |
 
-Audio and lecture notes are stored locally in the app profile. Audio is sent to ElevenLabs for transcription when you stop the recording. The transcript is sent to OctavApi only when a key is configured.
+The OctavApi key can also be entered in Settings, where it is encrypted with the operating system's secure storage. The ElevenLabs key cannot be entered in Settings.
 
-## Run from source
+The sign-in screen is a local placeholder, not a security boundary.
 
-1. Install Node.js 20 or newer.
-2. Install dependencies with `npm install`.
-3. Start the app with `npm start`.
+## Usage
 
-The `.env` file remains supported for local development. See `.env.example`; never commit your real `.env`.
+1. Sign in and enter a lecture title.
+2. Select the record button, or import an audio file.
+3. Stop the recording from the main window or the floating control.
+4. Read the summary and transcript. Both are saved under All Lectures.
+
+| Shortcut | Action |
+| --- | --- |
+| Cmd/Ctrl+N | New lecture |
+| Cmd/Ctrl+Shift+R | Start recording |
+| Cmd/Ctrl+Shift+S | Stop recording |
+| Cmd/Ctrl+, | Settings |
+
+## Data and privacy
+
+- Audio is sent to ElevenLabs for transcription when you stop recording or import a file.
+- The transcript is sent to OctavApi (`octavapi.shop`) only when an OctavApi key is configured.
+- Transcripts and notes are stored locally in the app profile.
+- **Recordings are not saved to disk.** Audio is held in memory, so a recording is lost if transcription fails and you start another or close the app.
+
+Ask for permission before recording a lecture.
 
 ## Build installers
 
-Build a universal macOS DMG on macOS:
-
 ```sh
-npm run build:mac
+npm run build:mac   # universal DMG, run on macOS
+npm run build:win   # NSIS installer, run on Windows
 ```
 
-Build a Windows installer on Windows:
+Builds are unsigned unless you configure signing, and there are no automatic updates. `.env` is not bundled, so an installed build needs `ELEVENLABS_API_KEY` in its environment to transcribe. Do not bundle a shared key: anyone with the installer could extract it.
 
-```sh
-npm run build:win
-```
+## Contributing
 
-The Windows installer is configured as an NSIS setup executable. Build and sign each platform on its native operating system for the most reliable distribution experience.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Distribution and updates
+## License
 
-Automatic updates are not configured yet. They require a GitHub Releases publishing workflow, updater code in the desktop app, and platform-specific signing configuration. Until those are added, installers must be built and distributed manually.
+[MIT](LICENSE)
